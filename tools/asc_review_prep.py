@@ -76,7 +76,7 @@ for v in get_all(f"/v1/apps/{aid}/appStoreVersions"):
 r = call("GET", "/v1/nominations", params={"filter[relatedApps]": aid, "filter[state]": "DRAFT"})
 for n in (r.json().get("data") or []) if r.status_code < 300 else []:
     ok(call("PATCH", f"/v1/nominations/{n['id']}", data=json.dumps({"data": {"type": "nominations", "id": n["id"],
-        "attributes": {"name": "RainPulse launch: the honest rain app", "description": NOMINATION,
+        "attributes": {"submitted": False, "name": "RainPulse launch: the honest rain app", "description": NOMINATION,
                        "publishStartDate": LAUNCH,
                        "supplementalMaterialsUris": ["https://rainpulse-app.web.app/"]}}})),
        "nomination draft updated")
