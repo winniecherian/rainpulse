@@ -40,11 +40,13 @@ jobs:
       - name: Write Secrets.xcconfig
         env:
           OWM_API_KEY: ${{ secrets.OWM_API_KEY }}
+          OWM_TEST_API_KEY: ${{ secrets.OWM_TEST_API_KEY }}
           TOMORROW_API_KEY: ${{ secrets.TOMORROW_API_KEY }}
           OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
         run: |
           {
             echo "OWM_API_KEY = $OWM_API_KEY"
+            echo "OWM_TEST_API_KEY = $OWM_TEST_API_KEY"
             echo "TOMORROW_API_KEY = $TOMORROW_API_KEY"
             echo "OPEN_METEO_API_KEY = $OPEN_METEO_API_KEY"
           } > Config/Secrets.xcconfig

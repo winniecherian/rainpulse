@@ -1,0 +1,47 @@
+name: Deploy map cache (Cloudflare)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["worker/tiles/**"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Cloudflare secrets
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "::notice::Cloudflare not set up yet (CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID). Skipping deploy."
+            echo "skip=1" >> "$GITHUB_ENV"
+          fi
+      - name: Deploy worker and set the OpenWeather key
+        if: env.skip != '1'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker/tiles
+          secrets: |
+            OWM_API_KEY
+        env:
+          OWM_API_KEY: ${{ secrets.OWM_API_KEY }}
+      - name: Smoke test
+        if: env.skip != '1'
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          sub=$(curl -s -H "Authorization: Bearer $CF_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/subdomain" | python3 -c "import sys,json;print(json.load(sys.stdin)['result']['subdomain'])")
+          host="rainpulse-tiles.$sub.workers.dev"
+          echo "Map cache host: $host"
+          sleep 10
+          curl -s -o /dev/null -w "health %{http_code}\n" "https://$host/health"
+          curl -s -o /tmp/t.png -w "tile %{http_code} %{size_download} bytes\n" "https://$host/map/precipitation_new/3/5/3.png"
+          echo "::notice::Map cache host: $host  (put this in Config/Base.xcconfig as OWM_PROXY_HOST)"

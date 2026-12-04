@@ -25,7 +25,9 @@ enum RadarSource: String, CaseIterable, Identifiable {
     /// Highest zoom the provider serves; above this the overlay upscales tiles.
     var nativeMaxZoom: Int {
         switch self {
-        case .owmGlobalPrecip, .owmCurrent: return 9
+        // OpenWeather's rain data is coarse; zoom-6 images stretched on the phone look the same
+        // and need far fewer requests (OpenWeather limits requests per minute).
+        case .owmGlobalPrecip, .owmCurrent: return 6
         case .tomorrow: return 12
         }
     }
@@ -132,12 +134,10 @@ struct RadarProvider {
                 let tm = Int(frame.date.timeIntervalSince1970)
                 return URL(string: "https://maps.openweathermap.org/maps/2.0/radar/forecast/\(z)/\(x)/\(y)?appid=\(key)&tm=\(tm)")
             }
-            return URL(string: "https://tile.openweathermap.org/map/\(layer.owmLayerName)/\(z)/\(x)/\(y).png?appid=\(key)")
+            return Self.owmTileURL(layer: layer.owmLayerName, z: z, x: x, y: y)
 
         case .owmCurrent:
-            let key = AppConfig.owmAPIKey
-            guard !key.isEmpty else { return nil }
-            return URL(string: "https://tile.openweathermap.org/map/\(layer.owmLayerName)/\(z)/\(x)/\(y).png?appid=\(key)")
+            return Self.owmTileURL(layer: layer.owmLayerName, z: z, x: x, y: y)
 
         case .tomorrow:
             let key = AppConfig.tomorrowAPIKey
@@ -152,5 +152,26 @@ struct RadarProvider {
             }
             return URL(string: "https://api.tomorrow.io/v4/map/tile/\(z)/\(x)/\(y)/\(layer.tomorrowField)/\(time).png?apikey=\(key)")
         }
+    }
+}
+
+
+extension RadarProvider {
+    /// OpenWeather updates its current maps about every 10 minutes. The 10-minute stamp in the
+    /// address makes phones (and the shared cache) fetch a fresh picture once per update,
+    /// instead of keeping an old one forever.
+    static func owmBucket(_ now: Date = Date()) -> Int { Int(now.timeIntervalSince1970 / 600) }
+
+    /// Through the RainPulse map cache when it is set up (the key stays on the server),
+    /// otherwise straight from OpenWeather.
+    static func owmTileURL(layer: String, z: Int, x: Int, y: Int, now: Date = Date()) -> URL? {
+        let t = owmBucket(now)
+        let proxy = AppConfig.owmProxyHost
+        if !proxy.isEmpty {
+            return URL(string: "https://\(proxy)/map/\(layer)/\(z)/\(x)/\(y).png?t=\(t)")
+        }
+        let key = AppConfig.owmAPIKey
+        guard !key.isEmpty else { return nil }
+        return URL(string: "https://tile.openweathermap.org/map/\(layer)/\(z)/\(x)/\(y).png?appid=\(key)&t=\(t)")
     }
 }

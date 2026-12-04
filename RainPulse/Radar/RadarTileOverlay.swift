@@ -16,7 +16,7 @@ final class RadarTileOverlay: MKTileOverlay {
                                    diskCapacity: 256 * 1024 * 1024)
         config.requestCachePolicy = .returnCacheDataElseLoad
         config.timeoutIntervalForRequest = 20
-        config.httpMaximumConnectionsPerHost = 6
+        config.httpMaximumConnectionsPerHost = 4
         return URLSession(configuration: config)
     }()
 
@@ -85,7 +85,7 @@ final class RadarTileOverlay: MKTileOverlay {
             }
             guard let data else { completion(nil); return }
             // OpenWeather 1.0 rain tiles are nearly transparent; make them readable.
-            if self?.layer == .radar, url.host == "tile.openweathermap.org" {
+            if self?.layer == .radar, url.host == "tile.openweathermap.org" || url.host == AppConfig.owmProxyHost {
                 completion(RadarRecolor.recolor(data) ?? data)
             } else {
                 completion(data)

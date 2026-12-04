@@ -52,7 +52,7 @@ jobs:
           XC=$(ls -d /Applications/Xcode_27*.app | grep -v -i beta | sort -V | tail -1)
           sudo xcode-select -s "$XC/Contents/Developer"
           touch Config/Secrets.xcconfig
-          printf 'OWM_API_KEY = %s\n' "${{ secrets.OWM_API_KEY }}" > Config/Secrets.xcconfig
+          printf 'OWM_API_KEY = %s\nOWM_TEST_API_KEY = %s\n' "${{ secrets.OWM_API_KEY }}" "${{ secrets.OWM_TEST_API_KEY }}" > Config/Secrets.xcconfig
       - name: Pick simulator
         id: sim
         run: |

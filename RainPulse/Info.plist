@@ -42,6 +42,10 @@
 	<string>RainPulse uses your location to show the rain map, forecast and rain alerts where you are.</string>
 	<key>OWMAPIKey</key>
 	<string>$(OWM_API_KEY)</string>
+	<key>OWMTestAPIKey</key>
+	<string>$(OWM_TEST_API_KEY)</string>
+	<key>OWMProxyHost</key>
+	<string>$(OWM_PROXY_HOST)</string>
 	<key>OpenMeteoAPIKey</key>
 	<string>$(OPEN_METEO_API_KEY)</string>
 	<key>PrivacyPolicyURL</key>

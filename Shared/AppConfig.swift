@@ -6,7 +6,14 @@ enum AppConfig {
     static var appGroupID: String { info("AppGroupID") ?? "group.rainpulse" }
 
     /// OpenWeather key — used for radar / precipitation map tiles.
-    static var owmAPIKey: String { info("OWMAPIKey") ?? "" }
+    /// Automated tests use their own OpenWeather key when one is set, so they never use up
+    /// the real app's request limit.
+    static var owmAPIKey: String {
+        if isUITest, let test = info("OWMTestAPIKey"), !test.isEmpty { return test }
+        return info("OWMAPIKey") ?? ""
+    }
+    /// Host of the RainPulse map cache (Cloudflare Worker), e.g. rainpulse-tiles.example.workers.dev.
+    static var owmProxyHost: String { info("OWMProxyHost") ?? "" }
 
     /// Optional Tomorrow.io key — alternative tile source (testing only on the free plan).
     static var tomorrowAPIKey: String { info("TomorrowAPIKey") ?? "" }

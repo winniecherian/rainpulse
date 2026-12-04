@@ -37,6 +37,14 @@ enum NASAStyle: Int, CaseIterable {
         f.formatOptions = [.withInternetDateTime]
         return f.string(from: Date(timeIntervalSince1970: t))
     }
+
+    /// The satellite time 10 minutes before `time` ("2026-12-04T02:40:00Z" → "…02:30:00Z").
+    static func earlierCloudTime(_ time: String) -> String? {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        guard let d = f.date(from: time) else { return nil }
+        return f.string(from: d.addingTimeInterval(-600))
+    }
 }
 
 /// A NASA GIBS base layer. Tiles above the layer's native zoom are upscaled, so the map
@@ -121,9 +129,8 @@ final class BaseTileOverlay: MKTileOverlay {
             var parts = [Data?](repeating: nil, count: Self.cloudLayers.count)
             let lock = NSLock()
             for (i, layer) in Self.cloudLayers.enumerated() {
-                let url = URL(string: "\(Self.gibs)/\(layer)/default/\(time)/GoogleMapsCompatible_Level6/\(z)/\(y)/\(x).png")!
                 group.enter()
-                Self.get(url) { data in
+                Self.cloudTile(layer: layer, time: time, z: z, x: x, y: y, attemptsLeft: 3) { data in
                     lock.lock(); parts[i] = data; lock.unlock()
                     group.leave()
                 }
@@ -131,6 +138,18 @@ final class BaseTileOverlay: MKTileOverlay {
             group.notify(queue: .global(qos: .userInitiated)) {
                 completion(TileImage.clouds(parts.compactMap { $0 }))
             }
+        }
+    }
+
+    /// A satellite image is sometimes published late. If this one is missing, use the one
+    /// from 10 minutes earlier (up to 30 minutes back).
+    private static func cloudTile(layer: String, time: String, z: Int, x: Int, y: Int, attemptsLeft: Int,
+                                  completion: @escaping (Data?) -> Void) {
+        let url = URL(string: "\(gibs)/\(layer)/default/\(time)/GoogleMapsCompatible_Level6/\(z)/\(y)/\(x).png")!
+        get(url) { data in
+            if data != nil || attemptsLeft <= 1 { completion(data); return }
+            guard let earlier = NASAStyle.earlierCloudTime(time) else { completion(nil); return }
+            cloudTile(layer: layer, time: earlier, z: z, x: x, y: y, attemptsLeft: attemptsLeft - 1, completion: completion)
         }
     }
 

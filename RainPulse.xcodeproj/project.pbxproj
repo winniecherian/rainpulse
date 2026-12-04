@@ -47,6 +47,10 @@
 			isa = PBXBuildFile;
 			fileRef = 65173FC8C77756FA1C649590;
 		};
+		3E36CD8BCEC70E14BDF65085 = {
+			isa = PBXBuildFile;
+			fileRef = 5ED1652D33BA3CD3F18D3342;
+		};
 		4138546C5B7123C01C25A071 = {
 			isa = PBXBuildFile;
 			fileRef = 6FEC92B1ED66485E1830F27A;
@@ -438,6 +442,12 @@
 			path = RainPulseUITests.xctest;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
+		5ED1652D33BA3CD3F18D3342 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = MapRequestTests.swift;
+			sourceTree = "<group>";
+		};
 		5FE624264C1FD96DD5AAFF64 = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.xcconfig;
@@ -798,6 +808,7 @@
 		67D5182772CDBCC789FDD343 = {
 			isa = PBXGroup;
 			children = (
+				5ED1652D33BA3CD3F18D3342,
 				066E01376623070F9A62E3E4,
 				A85714789790D6F02985AA76,
 				820FBE9CA22C7A741F29F30E,
@@ -1213,6 +1224,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3E36CD8BCEC70E14BDF65085,
 				8AA1D22108DCC3B92E890B3A,
 				D85E2BC1636DDCCCF2BD0633,
 				551BF6F5275D3BC05A6228F1,

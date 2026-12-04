@@ -9,7 +9,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     env:
-      OWM_API_KEY: ${{ secrets.OWM_API_KEY }}
+      # The checker uses the separate test key when there is one, never the app's own limit.
+      OWM_API_KEY: ${{ secrets.OWM_TEST_API_KEY || secrets.OWM_API_KEY }}
     steps:
       - name: Check radar tiles and current rain
         run: |

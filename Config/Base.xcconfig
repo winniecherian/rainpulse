@@ -27,6 +27,9 @@ RP_APP_ENTITLEMENTS = RainPulse-iCloud
 
 // API keys (overridden by Secrets.xcconfig)
 OWM_API_KEY =
+OWM_TEST_API_KEY =
+// Host only (no https://): the RainPulse map cache. Empty = fetch from OpenWeather directly.
+OWM_PROXY_HOST =
 TOMORROW_API_KEY =
 OPEN_METEO_API_KEY =
 
