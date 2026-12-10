@@ -55,7 +55,11 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/subdomain" | python3 -c "import sys,json;print(json.load(sys.stdin)['result']['subdomain'])")
           host="rainpulse-tiles.$sub.workers.dev"
           echo "Map cache host: $host"
-          sleep 10
-          curl -s -o /dev/null -w "health %{http_code}\n" "https://$host/health"
+          # A new workers.dev address can take a few minutes to get its certificate.
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "https://$host/health" || true)
+            echo "health try $i: $code"; [ "$code" = "200" ] && break; sleep 20
+          done
           curl -s -o /tmp/t.png -w "tile %{http_code} %{size_download} bytes\n" "https://$host/map/precipitation_new/3/5/3.png"
+          curl -s -o /dev/null -D - "https://$host/map/precipitation_new/3/5/3.png" | grep -i "cf-cache-status\|content-type" || true
           echo "::notice::Map cache host: $host  (put this in Config/Base.xcconfig as OWM_PROXY_HOST)"
