@@ -156,13 +156,16 @@ actor WindService {
             }
         }
         let fmt: (Double) -> String = { String(format: "%.2f", $0) }
-        var c = URLComponents(string: "https://api.open-meteo.com/v1/forecast")!
+        // Only used when NOAA is down. 100 points count as 100 calls on the paid plan.
+        let key = AppConfig.openMeteoAPIKey
+        var c = URLComponents(string: key.isEmpty ? "https://api.open-meteo.com/v1/forecast"
+                                                  : "https://customer-api.open-meteo.com/v1/forecast")!
         c.queryItems = [
             .init(name: "latitude", value: lats.map(fmt).joined(separator: ",")),
             .init(name: "longitude", value: lons.map(fmt).joined(separator: ",")),
             .init(name: "current", value: "wind_speed_10m,wind_direction_10m"),
             .init(name: "wind_speed_unit", value: "ms")
-        ]
+        ] + (key.isEmpty ? [] : [.init(name: "apikey", value: key)])
         guard let url = c.url, let (data, _) = try? await Net.session.data(from: url),
               let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]], arr.count == n * n else { return nil }
         var rows: [(Double, Double, Float, Float)] = []

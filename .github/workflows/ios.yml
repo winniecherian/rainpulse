@@ -64,8 +64,21 @@ jobs:
         if: failure()
         run: grep -E "error:" build.log | sort -u | head -60 || true
 
-      - name: Check live forecast API from CI
-        run: curl -s -m 30 -o /dev/null -w "Open-Meteo HTTP %{http_code} in %{time_total}s\n" "https://api.open-meteo.com/v1/forecast?latitude=51.5&longitude=-0.12&current=temperature_2m" || true
+      - name: Check Open-Meteo (paid key when set)
+        env:
+          OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
+        run: |
+          if [ -n "$OPEN_METEO_API_KEY" ]; then
+            for host in customer-api.open-meteo.com customer-air-quality-api.open-meteo.com; do
+              path=/v1/forecast; [ "$host" = customer-air-quality-api.open-meteo.com ] && path=/v1/air-quality
+              code=$(curl -s -m 30 -o /dev/null -w "%{http_code}" "https://$host$path?latitude=13.08&longitude=80.27&current=pm2_5&apikey=$OPEN_METEO_API_KEY")
+              [ "$host" = customer-api.open-meteo.com ] && code=$(curl -s -m 30 -o /dev/null -w "%{http_code}" "https://$host$path?latitude=13.08&longitude=80.27&current=temperature_2m&apikey=$OPEN_METEO_API_KEY")
+              echo "Open-Meteo paid key on $host: HTTP $code"
+              if [ "$code" != "200" ]; then echo "::warning::Open-Meteo paid key check failed on $host (HTTP $code)"; fi
+            done
+          else
+            echo "::notice::No OPEN_METEO_API_KEY secret yet - the app uses Open-Meteo's free (non-commercial) servers."
+          fi
 
       - name: UI tests on iPhone simulator (self-test + screenshots)
         id: uitests
