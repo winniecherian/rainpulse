@@ -5,8 +5,10 @@ import json, sys, time
 sys.path.insert(0, "tools")
 from asc_pricing import call, get_all, BUNDLE
 
-VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.0.1"
-BUILD = sys.argv[2] if len(sys.argv) > 2 else None
+# The tools workflow passes everything as one argument ("1.0.1 118"), so split it.
+ARGS = " ".join(sys.argv[1:]).split()
+VERSION = ARGS[0] if ARGS else "1.0.1"
+BUILD = ARGS[1] if len(ARGS) > 1 else None
 NOTES = {
     "en": "Faster, more reliable rain map: map images now load through our own cache, so the rain layer stays quick even when lots of people are checking the weather.",
     "es": "Mapa de lluvia más rápido y fiable: las imágenes ahora se cargan a través de nuestra propia caché, para que la capa de lluvia siga siendo rápida aunque mucha gente consulte el tiempo.",
@@ -28,6 +30,15 @@ app = get_all("/v1/apps", {"filter[bundleId]": BUNDLE})[0]; aid = app["id"]
 versions = get_all(f"/v1/apps/{aid}/appStoreVersions")
 for v in versions: print("existing", v["attributes"]["versionString"], v["attributes"].get("appStoreState"))
 ver = next((v for v in versions if v["attributes"]["versionString"] == VERSION), None)
+# Repair a version created with a wrong name (e.g. "1.0.1 118") instead of making a second one.
+if not ver:
+    bad = next((v for v in versions if v["attributes"]["versionString"].startswith(VERSION + " ")
+                and v["attributes"].get("appStoreState") == "PREPARE_FOR_SUBMISSION"), None)
+    if bad:
+        r = call("PATCH", f"/v1/appStoreVersions/{bad['id']}", data=json.dumps({"data": {"type": "appStoreVersions",
+            "id": bad["id"], "attributes": {"versionString": VERSION}}}))
+        show(r, f"rename '{bad['attributes']['versionString']}' to {VERSION}")
+        if r.status_code < 300: ver = r.json()["data"]
 if not ver:
     r = call("POST", "/v1/appStoreVersions", data=json.dumps({"data": {"type": "appStoreVersions",
         "attributes": {"platform": "IOS", "versionString": VERSION, "releaseType": "AFTER_APPROVAL"},
