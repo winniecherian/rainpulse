@@ -1,0 +1,35 @@
+name: Publish website (Firebase)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["docs/**", "firebase.json"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Firebase key
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::notice::FIREBASE_SERVICE_ACCOUNT not set yet - website not published automatically."
+            echo "skip=1" >> "$GITHUB_ENV"
+          fi
+      - name: Publish to rainpulse-app.web.app
+        if: env.skip != '1'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: rainpulse-app
+          channelId: live
+      - name: Check the live site
+        if: env.skip != '1'
+        run: |
+          sleep 10
+          for p in / /privacy /support; do curl -s -o /dev/null -w "$p %{http_code}\n" "https://rainpulse-app.web.app$p"; done
+          curl -s https://rainpulse-app.web.app/site.js | grep -m1 "APP_LIVE"
