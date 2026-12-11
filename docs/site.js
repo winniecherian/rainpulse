@@ -1,5 +1,5 @@
 // Flip to true the day RainPulse goes live on the App Store.
-const APP_LIVE = false;
+const APP_LIVE = true;
 const STORE_URL = "https://apps.apple.com/app/id6838320608";
 
 document.querySelectorAll("[data-store]").forEach(a => {
